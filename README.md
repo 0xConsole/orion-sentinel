@@ -3,8 +3,8 @@
 > **An autonomous AI agent that monitors Base chain DeFi protocols for security anomalies and alerts via MCP tools.**
 > Built for the [Orion Builder Hackathon](https://orionagents.org/hackathon) — $5K USDT prize pool, deadline Sep 2, 2026.
 
-**Live Demo:** _deployed URL populated after Vercel deploy_
-**Source:** _GitHub repo URL populated after push_
+**Live Demo:** https://orion-sentinel.vercel.app
+**Source:** https://github.com/0xConsole/orion-sentinel
 
 ---
 
@@ -251,8 +251,8 @@ Apache 2.0 — see [LICENSE](LICENSE).
 ## 🔗 Links
 
 - **Hackathon:** [Orion Builder Hackathon](https://orionagents.org/hackathon)
-- **Live Demo:** _populated after deploy_
-- **Source:** _populated after GitHub push_
+- **Live Demo:** https://orion-sentinel.vercel.app
+- **Source:** https://github.com/0xConsole/orion-sentinel
 
 ---
 

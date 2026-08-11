@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeFi Security Sentinel Agent — Base Chain</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --panel: #131826;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --warn: #f59e0b;
+    --crit: #ef4444;
+    --ok: #10b981;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: #1e293b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .hero {
+    background: linear-gradient(135deg, #0a0e17 0%, #131826 50%, #1a1040 100%);
+    padding: 2.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero h1 {
+    font-size: 2rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.5rem;
+  }
+  .hero .tagline { color: var(--muted); font-size: 1rem; }
+  .hero .badges { margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .badge {
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--accent);
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .stat-card .label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-card .value { font-size: 2rem; font-weight: 700; margin-top: 0.25rem; }
+  .stat-card.crit .value { color: var(--crit); }
+  .stat-card.warn .value { color: var(--warn); }
+  .stat-card.ok .value { color: var(--ok); }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .panel h2 {
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .btn {
+    background: var(--accent);
+    color: #0a0e17;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,229,255,0.3); }
+  .btn.secondary { background: var(--accent2); color: white; }
+  .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th { text-align: left; color: var(--muted); padding: 0.5rem; border-bottom: 1px solid var(--border); font-weight: 600; }
+  td { padding: 0.5rem; border-bottom: 1px solid var(--border); }
+  .sev {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .sev.critical { background: rgba(239,68,68,0.15); color: var(--crit); }
+  .sev.warning { background: rgba(245,158,11,0.15); color: var(--warn); }
+  .sev.info { background: rgba(0,229,255,0.15); color: var(--accent); }
+  .mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 0.8rem; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .status-dot.ok { background: var(--ok); }
+  .status-dot.err { background: var(--crit); }
+  .loading { opacity: 0.6; }
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    z-index: 100;
+    display: none;
+  }
+  .toast.show { display: block; }
+  .footer { text-align: center; color: var(--muted); padding: 2rem; font-size: 0.85rem; border-top: 1px solid var(--border); }
+  .footer a { color: var(--accent); text-decoration: none; }
+  .arch { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; color: var(--muted); font-size: 0.85rem; }
+  .arch .node { background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.3); padding: 0.3rem 0.7rem; border-radius: 6px; }
+  .arch .arrow { color: var(--accent); }
+  pre { background: #0a0e17; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>🛰️ DeFi Security Sentinel Agent</h1>
+  <p class="tagline">Autonomous on-chain anomaly detection for Base chain DeFi — powered by MCP tools &amp; public RPCs.</p>
+  <div class="badges">
+    <span class="badge">Base Chain</span>
+    <span class="badge">MCP Server</span>
+    <span class="badge">5 Detectors</span>
+    <span class="badge">Zero Paid APIs</span>
+    <span class="badge">Orion Builder Hackathon</span>
+  </div>
+  <div class="arch">
+    <span class="node">Base RPC</span><span class="arrow">→</span>
+    <span class="node">Agent Loop</span><span class="arrow">→</span>
+    <span class="node">5 Detectors</span><span class="arrow">→</span>
+    <span class="node">MCP Tools</span><span class="arrow">→</span>
+    <span class="node">Alerts + Report</span>
+  </div>
+</div>
+
+<div class="container">
+  <div class="actions">
+    <button class="btn" id="demo-btn" onclick="runDemo()">▶ Run Monitoring Cycle</button>
+    <button class="btn secondary" id="report-btn" onclick="loadReport()">📄 Security Report</button>
+    <button class="btn ghost" onclick="loadAll()">⟳ Refresh</button>
+  </div>
+
+  <div class="grid">
+    <div class="stat-card"><div class="label">RPC Status</div><div class="value" id="rpc-status"><span class="status-dot err"></span> —</div></div>
+    <div class="stat-card"><div class="label">Latest Block</div><div class="value mono" id="latest-block">—</div></div>
+    <div class="stat-card"><div class="label">Protocols Monitored</div><div class="value" id="proto-count">—</div></div>
+    <div class="stat-card crit"><div class="label">Critical Alerts</div><div class="value" id="crit-count">—</div></div>
+    <div class="stat-card warn"><div class="label">Warning Alerts</div><div class="value" id="warn-count">—</div></div>
+    <div class="stat-card ok"><div class="label">Agent Runs</div><div class="value" id="run-count">—</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>📋 Monitored Protocols</h2>
+    <table id="proto-table">
+      <thead><tr><th>Name</th><th>Address</th><th>Added</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>🚨 Recent Alerts</h2>
+    <table id="alert-table">
+      <thead><tr><th>Sev</th><th>Detector</th><th>Title</th><th>Block</th><th>Time</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="panel" id="report-panel" style="display:none;">
+    <h2>📄 Security Report</h2>
+    <pre id="report-output"></pre>
+  </div>
+
+  <div class="panel">
+    <h2>🔧 MCP Tools (5)</h2>
+    <table id="mcp-table">
+      <thead><tr><th>Tool</th><th>Description</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="footer">
+  DeFi Security Sentinel Agent · Built for the <a href="https://orionagents.org/hackathon" target="_blank">Orion Builder Hackathon</a> · Apache 2.0
+</div>
+
+<script>
+const API = '';
+function toast(msg, ms=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+async function api(path, opts={}) {
+  const r = await fetch(API + path, opts);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}
+async function loadStatus() {
+  try {
+    const s = await api('/api/status');
+    document.getElementById('rpc-status').innerHTML =
+      `<span class="status-dot ${s.rpc_ok?'ok':'err'}"></span> ${s.rpc_ok?'Connected':'Down'}`;
+    document.getElementById('latest-block').textContent = s.latest_block ? s.latest_block.toLocaleString() : '—';
+    document.getElementById('proto-count').textContent = s.stats?.protocols_monitored ?? 0;
+    document.getElementById('crit-count').textContent = s.stats?.critical_alerts ?? 0;
+    document.getElementById('warn-count').textContent = s.stats?.warning_alerts ?? 0;
+    document.getElementById('run-count').textContent = s.stats?.agent_runs ?? 0;
+  } catch(e) { console.error(e); toast('Status load failed'); }
+}
+async function loadProtocols() {
+  try {
+    const d = await api('/api/protocols');
+    const tb = document.querySelector('#proto-table tbody');
+    tb.innerHTML = d.protocols.map(p =>
+      `<tr><td>${p.name}</td><td class="mono">${p.address.slice(0,10)}…${p.address.slice(-6)}</td><td>${new Date(p.added_at*1000).toISOString().slice(0,10)}</td></tr>`
+    ).join('') || '<tr><td colspan=3 style="color:var(--muted)">No protocols yet.</td></tr>';
+  } catch(e) { console.error(e); }
+}
+async function loadAlerts() {
+  try {
+    const d = await api('/api/alerts?limit=30');
+    const tb = document.querySelector('#alert-table tbody');
+    tb.innerHTML = d.alerts.map(a =>
+      `<tr><td><span class="sev ${a.severity}">${a.severity}</span></td><td>${a.detector}</td><td>${a.title}</td><td class="mono">${a.block}</td><td>${new Date(a.created_at*1000).toISOString().slice(11,19)}</td></tr>`
+    ).join('') || '<tr><td colspan=5 style="color:var(--muted)">No alerts yet. Run a monitoring cycle to generate some.</td></tr>';
+  } catch(e) { console.error(e); }
+}
+async function loadMcp() {
+  try {
+    const d = await api('/api/mcp/tools');
+    const tb = document.querySelector('#mcp-table tbody');
+    tb.innerHTML = d.tools.map(t =>
+      `<tr><td class="mono">${t.name}</td><td>${t.description}</td></tr>`
+    ).join('');
+  } catch(e) { console.error(e); }
+}
+async function runDemo() {
+  const btn = document.getElementById('demo-btn');
+  btn.disabled = true; btn.textContent = '⏳ Scanning Base chain…';
+  toast('Running monitoring cycle on live Base RPC…', 5000);
+  try {
+    const r = await api('/api/demo', { method: 'POST' });
+    toast(`✓ Done: ${r.alerts_found} alerts from ${r.blocks_scanned} blocks in ${r.elapsed_sec}s`, 5000);
+    await loadAll();
+  } catch(e) {
+    toast('✗ Demo failed: ' + e.message, 5000);
+  } finally {
+    btn.disabled = false; btn.textContent = '▶ Run Monitoring Cycle';
+  }
+}
+async function loadReport() {
+  const panel = document.getElementById('report-panel');
+  const out = document.getElementById('report-output');
+  panel.style.display = 'block';
+  out.textContent = 'Generating report…';
+  try {
+    const r = await api('/api/report');
+    out.textContent = r.report_markdown;
+  } catch(e) { out.textContent = 'Error: ' + e.message; }
+}
+async function loadAll() {
+  await Promise.all([loadStatus(), loadProtocols(), loadAlerts(), loadMcp()]);
+}
+loadAll();
+</script>
+</body>
+</html>
